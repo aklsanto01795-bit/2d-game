@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>এফ বানাতে যোগাযোগ করুন টেলিগ্রাম@vai_santo029</title>
+
+<style>
+body{
+    margin:0;
+    overflow:hidden;
+    background:#111;
+    font-family:Arial, sans-serif;
+}
+
+#gameCanvas{
+    display:block;
+    background:#222;
+}
+
+#ui{
+    position:absolute;
+    top:10px;
+    width:100%;
+    display:flex;
+    justify-content:space-between;
+    padding:0 20px;
+    color:white;
+    font-size:18px;
+    font-weight:bold;
+}
+</style>
+</head>
+
+<body>
+
+<div id="ui">
+    <div id="score">Score: 0</div>
+    <div id="coins">Coins: 0</div>
+</div>
+
+<canvas id="gameCanvas"></canvas>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let lanes = [-100, 0, 100];
+let currentLane = 1;
+
+let speed = 6;
+let gravity = 0.6;
+let score = 0;
+let coinCount = 0;
+
+let player = {
+    x: canvas.width/2,
+    y: canvas.height - 150,
+    width: 40,
+    height: 60,
+    vy: 0,
+    jumping: false
+};
+
+let obstacles = [];
+let coins = [];
+
+function spawnObstacle(){
+    let lane = Math.floor(Math.random()*3);
+    obstacles.push({
+        x: canvas.width/2 + lanes[lane],
+        y: -60,
+        width: 40,
+        height: 60
+    });
+}
+
+function spawnCoin(){
+    let lane = Math.floor(Math.random()*3);
+    coins.push({
+        x: canvas.width/2 + lanes[lane],
+        y: -30,
+        size: 20
+    });
+}
+
+function drawPlayer(){
+    ctx.fillStyle = "cyan";
+    ctx.fillRect(player.x-20, player.y, player.width, player.height);
+}
+
+function drawObstacles(){
+    ctx.fillStyle = "red";
+    obstacles.forEach((obs,i)=>{
+        obs.y += speed;
+        ctx.fillRect(obs.x-20, obs.y, obs.width, obs.height);
+
+        if(collide(player, obs)){
+            alert("Game Over!");
+            document.location.reload();
+        }
+
+        if(obs.y > canvas.height) obstacles.splice(i,1);
+    });
+}
+
+function drawCoins(){
+    ctx.fillStyle = "gold";
+    coins.forEach((coin,i)=>{
+        coin.y += speed;
+        ctx.beginPath();
+        ctx.arc(coin.x, coin.y, coin.size, 0, Math.PI*2);
+        ctx.fill();
+
+        if(circleRectCollision(coin, player)){
+            coinCount++;
+            coins.splice(i,1);
+        }
+
+        if(coin.y > canvas.height) coins.splice(i,1);
+    });
+}
+
+function collide(a,b){
+    return a.x < b.x + b.width &&
+           a.x + a.width > b.x &&
+           a.y < b.y + b.height &&
+           a.y + a.height > b.y;
+}
+
+function circleRectCollision(circle, rect){
+    return circle.x > rect.x &&
+           circle.x < rect.x + rect.width &&
+           circle.y > rect.y &&
+           circle.y < rect.y + rect.height;
+}
+
+function update(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    score += 0.1;
+    speed += 0.0005;
+
+    player.x = canvas.width/2 + lanes[currentLane] - 20;
+
+    if(player.jumping){
+        player.vy -= gravity;
+        player.y -= player.vy;
+
+        if(player.y >= canvas.height - 150){
+            player.y = canvas.height - 150;
+            player.jumping = false;
+            player.vy = 0;
+        }
+    }
+
+    drawPlayer();
+    drawObstacles();
+    drawCoins();
+
+    document.getElementById("score").innerText = "Score: " + Math.floor(score);
+    document.getElementById("coins").innerText = "Coins: " + coinCount;
+
+    requestAnimationFrame(update);
+}
+
+setInterval(spawnObstacle,1200);
+setInterval(spawnCoin,800);
+
+update();
+
+
+// 📱 Swipe + Tap Controls
+let touchStartX = 0;
+let touchEndX = 0;
+
+document.addEventListener("touchstart", e=>{
+    touchStartX = e.changedTouches[0].screenX;
+});
+
+document.addEventListener("touchend", e=>{
+    touchEndX = e.changedTouches[0].screenX;
+
+    if(Math.abs(touchEndX - touchStartX) > 50){
+        if(touchEndX < touchStartX && currentLane > 0){
+            currentLane--;
+        }
+        if(touchEndX > touchStartX && currentLane < 2){
+            currentLane++;
+        }
+    }else{
+        if(!player.jumping){
+            player.jumping = true;
+            player.vy = 15;
+        }
+    }
+});
+</script>
+
+</body>
+</html>
